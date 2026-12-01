@@ -1,0 +1,26 @@
+
+
+
+- GET /activities — lister les activités, avec des options de tri et de pagination.
+- GET /activities/{activity_id} — consulter une activité et ses séances.
+- POST /activities/{activity_id}/marks — ajouter ou modifier une note. 
+- DELETE /activities/{activity_id}/marks — supprimer une note. 
+- POST /activities/{activity_id}/comments — ajouter un commentaire. 
+- DELETE /activities/{activity_id}/comments/{comment_id} — supprimer un commentaire. 
+- GET /activities/{activity_id}/sessions/{session_id} — consulter une séance précise.
+- POST /activities/{activity_id}/sessions/{session_id} — inscrire un groupe à une séance.
+- DELETE /activities/{activity_id}/sessions/{session_id} — désinscrire un groupe d’une séance.
+
+
+Enseignants et groupes
+- GET /trainers/{trainer_id} — consulter un enseignant. 
+- GET /teams/{team_id} — consulter un groupe.
+
+
+
+Étudiants et statuts
+- POST /learners — connecter un utilisateur.
+- GET /learners/{learner_id} — consulter un étudiant.
+- PUT /learners/{learner_id} — modifier le mot de passe d’un étudiant.
+- PUT /learners/{learner_id}/state — modifier le statut d’un étudiant.
+- GET /states — lister les statuts disponibles.

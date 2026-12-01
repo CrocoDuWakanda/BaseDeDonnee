@@ -9,3 +9,6 @@ http://127.0.0.1:8000/info306/gr12/
 
 
 ssh -N -L 127.0.0.1:3307:127.0.0.1:3306 info_gr12@141.95.191.245
+
+
+git merge --ff-only origin/dev
