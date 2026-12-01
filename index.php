@@ -1,40 +1,14 @@
 <?php
-include_once "bdd.php";
-include_once "utility.php";
-require_once("crud/activite.php");
-require_once("crud/session.php");
+require_once __DIR__ . '/bdd.php';
+require_once __DIR__ . '/utility.php';
+require_once __DIR__ . '/misc.php';
+
+require_once __DIR__ . '/crud/activite.php';
+require_once __DIR__ . '/crud/session.php';
+
+require_once __DIR__ . '/routes/activite.php';
 
 
 
-get("/activities", function ($param) {
-    $conn = db();
-    return getAllActivities($conn); 
-});
-
-
-get("/activities/:activitieId", function ($param) {
-    $conn = db();
-    $activitie_id = $param['activitieId'];
-    return getActivitie($conn, $activitie_id); 
-});
-
-
-get("/activities/:activitieId/session/:sessionId", function ($param) {
-    $conn = db();
-    $session_id = $param['sessionId'];
-    return getSession($conn, $session_id); 
-});
-
-
-
-get("/learners/:learnerId", function ($param) {
-    $learner_id = $param['learnerId'];
-    
-});
-
-put("/learners/:learnerId", function () {
-    $_PUT = read_put();
-    $user_pwd = $_PUT['password'];
-});
 
 header("HTTP/1.0 404");
