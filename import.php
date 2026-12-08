@@ -1,7 +1,4 @@
 <?php
-// Indispensable pour que le CRON trouve les fichiers CSV dans le même dossier
-chdir(__DIR__);
-
 $mysqli = new mysqli('141.95.191.245', 'info_gr12', '7Lf', 'info_gr12');
 $mysqli->set_charset('utf8mb4');
 
