@@ -33,7 +33,11 @@
 
 
     put("/learners/:learnerId", function ($param) {
-        $id = (int) $param['learnerId'];
+        $id = filter_var($param['learnerId'], FILTER_VALIDATE_INT);
+        if ($id === false || $id < 1) {
+            http_response_code(400);
+            return ["erreur" => "Identifiant étudiant invalide"];
+        }
         $data = read_put();
         $motDePasse = $data['password'] ?? null;
         if (!is_string($motDePasse) || $motDePasse === '') {

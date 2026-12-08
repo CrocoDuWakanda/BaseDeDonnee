@@ -13,7 +13,7 @@
         $team = [
             'id'       => (int) $ligne['num'],
             'name'     => $ligne['nom'],
-            'credit'   => (int) $ligne['credit'],
+            'coin' => (int) $ligne['credit'],
             'learners' => [],
             'sessions' => []
         ];
