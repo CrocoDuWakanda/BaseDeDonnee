@@ -1,9 +1,57 @@
 <?php
 
-    function getAllActivities($conn){
-        $sql = "SELECT * FROM Activite";
+    function getAllActivities($conn, $params = []) {
+        $sql = "SELECT a.id, a.nom, a.syllabus, a.cout, a.max_teams,
+                    p.nom AS titre_periode, p.date_debut, p.date_fin, p.couleur
+                FROM Activite a
+                JOIN Periode p ON p.id = a.id_periode";
+
+        $colonnesTri = [
+            "date" => "p.date_debut",
+            "coin" => "a.cout",
+            "name" => "a.nom"
+        ];
+
+        $tri = "a.id";
+        foreach ($colonnesTri as $param => $colonne) {
+            if (isset($params[$param])) {
+                $sens = ($params[$param] === "false") ? "DESC" : "ASC";
+                $tri = "$colonne $sens, a.id";
+                break;
+            }
+        }
+
+        $sql .= " ORDER BY $tri";
+
+        $offset = max(0, (int) ($params["offset"] ?? 0));
+
+        if (isset($params["limit"])) {
+            $limit = max(0, (int) $params["limit"]);
+            $sql .= " LIMIT $limit OFFSET $offset";
+        } elseif ($offset > 0) {
+            $sql .= " LIMIT 18446744073709551615 OFFSET $offset";
+        }
+
         $result = mysqli_query($conn, $sql);
-        return rsToAssoc($result);
+        $activites = [];
+
+        while ($row = mysqli_fetch_assoc($result)) {
+            $activites[] = [
+                "id" => (int) $row["id"],
+                "name" => $row["nom"],
+                "syllabus" => $row["syllabus"],
+                "coin" => (int) $row["cout"],
+                "maxTeams" => (int) $row["max_teams"],
+                "period" => [
+                    "title" => $row["titre_periode"],
+                    "startDate" => $row["date_debut"],
+                    "endDate" => $row["date_fin"],
+                    "color" => $row["couleur"]
+                ]
+            ];
+        }
+
+        return $activites;
     }
 
     function getActivitie($conn, $activite_id){

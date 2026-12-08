@@ -1,7 +1,7 @@
 <?php
 
     get("/activities", function ($param) {
-        return getAllActivities(db()); 
+        return getAllActivities(db(), $_GET); 
     });
 
 
