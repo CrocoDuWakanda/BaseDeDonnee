@@ -1,8 +1,7 @@
 <?php
 
     function getAllActivities($conn, $params = []) {
-        $sql = "SELECT a.id, a.nom, a.syllabus, a.cout, a.max_teams,
-                    p.nom AS titre_periode, p.date_debut, p.date_fin, p.couleur
+        $sql = "SELECT a.id, a.nom, a.syllabus, a.cout, a.max_teams, p.nom AS titre_periode, p.date_debut, p.date_fin, p.couleur
                 FROM Activite a
                 JOIN Periode p ON p.id = a.id_periode";
 
@@ -29,10 +28,11 @@
             $limit = max(0, (int) $params["limit"]);
             $sql .= " LIMIT $limit OFFSET $offset";
         } elseif ($offset > 0) {
-            $sql .= " LIMIT 18446744073709551615 OFFSET $offset";
+            $sql .= " LIMIT 10000000000000000000 OFFSET $offset";
         }
 
         $result = mysqli_query($conn, $sql);
+
         $activites = [];
 
         while ($row = mysqli_fetch_assoc($result)) {
@@ -71,10 +71,5 @@
 		$result=mysqli_query($conn, $sql) ; 
 		return $result ; 
 	}
-    
-    // function addActivitie($conn, $user_id, $category, $title, $message){
-    //     $sql = "INSERT INTO tickets (user_id, category, titre, message) VALUES ('$user_id', '$category', '$title', '$message')";
-    //     return mysqli_query($conn, $sql);
-    // }
 
 ?>
