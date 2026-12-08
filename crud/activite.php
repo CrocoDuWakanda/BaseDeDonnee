@@ -54,10 +54,105 @@
         return $activites;
     }
 
-    function getActivitie($conn, $activite_id){
-        $sql = "SELECT * FROM Activite WHERE id = $activite_id";
+    function getActivitie($conn, $activite_id) {
+        $activite_id = (int) $activite_id;
+
+        $sql = "SELECT a.id, a.nom, a.syllabus, a.cout, a.max_teams,
+                    p.nom AS titre_periode, p.date_debut, p.date_fin, p.couleur,
+                    AVG(n.note) AS moyenne
+                FROM Activite a
+                JOIN Periode p ON p.id = a.id_periode
+                LEFT JOIN Note n ON n.id_activite = a.id
+                WHERE a.id = $activite_id
+                GROUP BY a.id, a.nom, a.syllabus, a.cout, a.max_teams,
+                        p.nom, p.date_debut, p.date_fin, p.couleur";
+
         $result = mysqli_query($conn, $sql);
-        return mysqli_fetch_assoc($result);
+        $row = mysqli_fetch_assoc($result);
+
+        if (!$row) {
+            http_response_code(404);
+            return ["error" => "Activité introuvable"];
+        }
+
+        $activite = [
+            "id" => (int) $row["id"],
+            "name" => $row["nom"],
+            "syllabus" => $row["syllabus"],
+            "maxTeams" => (int) $row["max_teams"],
+            "coin" => (int) $row["cout"],
+            "period" => [
+                "title" => $row["titre_periode"],
+                "startDate" => $row["date_debut"],
+                "endDate" => $row["date_fin"],
+                "color" => $row["couleur"]
+            ],
+            "mark" => (float) $row["moyenne"],
+            "sessions" => [],
+            "comments" => [],
+            "skills" => []
+        ];
+
+        $sql = "SELECT s.id, s.date, s.heure_debut, s.id_salle, e.num_ens, e.prenom, e.nom
+                FROM `Session` s
+                JOIN Enseignant e ON e.num_ens = s.num_ens
+                WHERE s.id_activite = $activite_id
+                ORDER BY s.date, s.heure_debut, s.id";
+
+        $result = mysqli_query($conn, $sql);
+
+        while ($row = mysqli_fetch_assoc($result)) {
+            $salle = explode("-", $row["id_salle"]);
+            $numero = array_pop($salle);
+
+            $activite["sessions"][] = [
+                "id" => (int) $row["id"],
+                "date" => $row["date"] . " " . $row["heure_debut"],
+                "trainer" => [
+                    "id" => (int) $row["num_ens"],
+                    "firstName" => $row["prenom"],
+                    "lastName" => $row["nom"]
+                ],
+                "room" => [
+                    "building" => implode("-", $salle),
+                    "number" => (int) $numero
+                ]
+            ];
+        }
+
+        $sql = "SELECT c.id, c.date_creation, c.message, e.num_etu, e.prenom, e.nom
+                FROM Commentaire c
+                JOIN Etudiant e ON e.num_etu = c.num_etu
+                WHERE c.id_activite = $activite_id
+                ORDER BY c.date_creation, c.id";
+
+        $result = mysqli_query($conn, $sql);
+
+        while ($row = mysqli_fetch_assoc($result)) {
+            $activite["comments"][] = [
+                "id" => (int) $row["id"],
+                "learner" => [
+                    "id" => (int) $row["num_etu"],
+                    "firstName" => $row["prenom"],
+                    "lastName" => $row["nom"]
+                ],
+                "date" => $row["date_creation"],
+                "message" => $row["message"]
+            ];
+        }
+
+        $sql = "SELECT nom_competence
+                FROM Activite_Competence
+                WHERE id_activite = $activite_id
+                ORDER BY nom_competence";
+
+        $result = mysqli_query($conn, $sql);
+
+        while ($row = mysqli_fetch_assoc($result)) {
+            $activite["skills"][] = $row["nom_competence"];
+        }
+
+        return $activite;
     }
 
     function deleteActivitie($conn, $id){
