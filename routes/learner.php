@@ -12,6 +12,10 @@
             http_response_code(401);
             return ["error" => "Mail ou mot de passe incorrect"];
         }
+
+        session_start();
+        session_regenerate_id(true);
+        $_SESSION["learner_id"] = (int) $profil["id"];
         return $profil;
     });
 
@@ -38,6 +42,18 @@
             http_response_code(400);
             return ["erreur" => "Identifiant étudiant invalide"];
         }
+
+        session_start();
+
+        if (!isset($_SESSION["learner_id"])) {
+            http_response_code(401);
+            return ["erreur" => "Connexion requise"];
+        }
+        if ($_SESSION["learner_id"] !== $id) {
+            http_response_code(403);
+            return ["erreur" => "Tu peux uniquement modifier ton propre mot de passe"];
+        }
+
         $data = read_put();
         $motDePasse = $data['password'] ?? null;
         if (!is_string($motDePasse) || $motDePasse === '') {
