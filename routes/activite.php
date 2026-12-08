@@ -66,7 +66,17 @@
 
 
     delete("/activities/:activitieId/marks", function ($param) {
-        $activitie_id = $param['activitieId'];
+        $data = read_delete();
+        $activite_id = $param["activitieId"];
+        $num_etu = $data["learner_id"] ?? "";
+
+        if (!ctype_digit($activite_id) || !is_string($num_etu) || !ctype_digit($num_etu)) {
+            http_response_code(400);
+            return ["error" => "Identifiant invalide"];
+        }
+
+        deleteActivityMark(db(), $activite_id, $num_etu);
+        exit;
     });
 
     delete("/activities/:activitieId/comments", function ($param) {

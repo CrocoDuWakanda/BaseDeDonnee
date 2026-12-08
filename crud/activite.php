@@ -54,7 +54,7 @@
         return $activites;
     }
 
-    
+
     function getActivitie($conn, $activite_id) {
         $activite_id = (int) $activite_id;
 
@@ -167,20 +167,15 @@
     }
 
 
+    function deleteActivityMark($conn, $activite_id, $num_etu) {
+        $activite_id = (int) $activite_id;
+        $num_etu = (int) $num_etu;
 
+        $sql = "DELETE FROM Note
+                WHERE id_activite = $activite_id AND num_etu = $num_etu";
 
-
-
-    function deleteActivitie($conn, $id){
-        $sql="DELETE FROM Activite WHERE id = $id";
-        $result = mysqli_query($conn, $sql);
-        return $result;
+        mysqli_query($conn, $sql);
     }
 
-    function updateActivite($conn, $id, $nom, $cout, $syllabus){
-		$sql="UPDATE `recettes` SET `nom`='$nom', `cout`='$cout', `syllabus`='$syllabus WHERE id = $id"; 
-		$result=mysqli_query($conn, $sql) ; 
-		return $result ; 
-	}
 
 ?>
