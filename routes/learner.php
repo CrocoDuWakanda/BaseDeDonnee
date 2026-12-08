@@ -1,14 +1,22 @@
 <?php
 
     post("/learners", function () {
-        $data = json_decode(file_get_contents("php://input"), true);
-        
-        $nom = (string) $data['nom'];
-        $prenom = (string) $data['prenom'];
-        $groupe = (int) $data['num_grp'];
+        $mail = $_POST['mail'] ?? '';
+        $password = $_POST['password'] ?? '';
 
-        addLearner(db(), $nom, $prenom, $groupe);
-        return ["status" => "ok"];
+        if (!is_string($mail) || !is_string($password) || trim($mail) === '' || $password === '') {
+            http_response_code(400);
+            return ["error" => "Mail et mot de passe obligatoires"];
+        }
+
+        $profil = connecterLearner(db(), trim($mail), $password);
+
+        if ($profil === null) {
+            http_response_code(401);
+            return ["error" => "Mail ou mot de passe incorrect"];
+        }
+
+        return $profil;
     });
 
     get("/learners/:learnerId", function ($param) {
