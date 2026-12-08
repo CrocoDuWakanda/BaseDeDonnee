@@ -1,149 +1,178 @@
 <?php
-//connexion base de donnees
-$mysqli = new mysqli('141.95.191.245', 'info_gr12', '7Lf', 'info_gr12');
-$mysqli -> set_charset('utf8mb4');
+// Indispensable pour que cron trouve les fichiers CSV dans le même dossier que ce script
+chdir(__DIR__);
 
-if($mysqli -> connect_error) {
-    die('Erreur de connexion : ' . $mysqli -> connect_error);
+$mysqli = new mysqli('141.95.191.245', 'info_gr12', '7Lf', 'info_gr12');
+$mysqli->set_charset('utf8mb4');
+
+if ($mysqli->connect_error) {
+    error_log('[' . date('Y-m-d H:i:s') . '] Erreur BDD : ' . $mysqli->connect_error);
+    exit(1);
 }
 
-//lecture de data2.csv
+// =========================================================
+// 1. LECTURE DE data2.csv (Statuts et Compétences)
+// =========================================================
+$lignesData2 = file('data2.csv', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 
-$ligneData2 = file('data2.csv', FILE_IGNORE_NEW_LINES);
+$statutsIds = [];
+$statutParEleve = [];
+$competencesIds = [];
 
-$statusIds = [];
-$statusParEleve = [];
-$competencesIds = [];    
-
-foreach ($lignesData2 as $ligne) {
+foreach ($lignesData2 as $index => $ligne) {
     $colonnes = explode("\t", $ligne);
+    if (count($colonnes) < 9) continue;
 
     $nom = trim($colonnes[0]);
     $prenom = trim($colonnes[1]);
+    // Ignorer la ligne d'en-tête si présente
+    if ($index === 0 && in_array(strtolower($nom), ['nom', 'lastname'])) continue;
+
     $competence = trim($colonnes[3]);
     $statutNom = trim($colonnes[6]);
     $statutCouleur = trim($colonnes[7]);
     $statutIcone = trim($colonnes[8]);
 
-    //Ajouter le statut s'il n'existe pas encore
-    if (!isset($statutsIds[$statutNom])) {
-        $stmt = $mysqli->prepare("INSERT INTO states (name, color, icon) VALUES (?, ?, ?)");
+    // Insérer ou mettre à jour le statut et récupérer son ID
+    if ($statutNom !== '' && !isset($statutsIds[$statutNom])) {
+        $stmt = $mysqli->prepare("
+            INSERT INTO states (name, color, icon) VALUES (?, ?, ?)
+            ON DUPLICATE KEY UPDATE color = VALUES(color), icon = VALUES(icon), id = LAST_INSERT_ID(id)
+        ");
         $stmt->bind_param("sss", $statutNom, $statutCouleur, $statutIcone);
         $stmt->execute();
         $statutsIds[$statutNom] = $mysqli->insert_id;
     }
 
-    //Mémoriser le statut de cet élève
-    $nomComplet = $nom . " " . $prenom;
-    $statutParEleve[$nomComplet] = $statutsIds[$statutNom];
+    if (isset($statutsIds[$statutNom])) {
+        $nomComplet = $nom . " " . $prenom;
+        $statutParEleve[$nomComplet] = $statutsIds[$statutNom];
+    }
 
-    //Ajouter la compétence si elle n'est pas 'NULL'
-    if ($competence != 'NULL' && !isset($competencesIds[$competence])) {
-        $stmt = $mysqli->prepare("INSERT INTO skills (name) VALUES (?)");
+    // Insérer la compétence si elle n'est pas 'NULL'
+    if ($competence !== '' && $competence !== 'NULL' && !isset($competencesIds[$competence])) {
+        $stmt = $mysqli->prepare("
+            INSERT INTO skills (name) VALUES (?)
+            ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)
+        ");
         $stmt->bind_param("s", $competence);
         $stmt->execute();
         $competencesIds[$competence] = $mysqli->insert_id;
     }
 }
 
-
-//lecture de apprenant_equipe.csv
-
-$lignesApprenants = file('apprenant_equipe.csv', FILE_IGNORE_NEW_LINES);
+// =========================================================
+// 2. LECTURE DE apprenant_equipe.csv (Équipes et Élèves)
+// =========================================================
+$lignesApprenants = file('apprenant_equipe.csv', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 
 $equipesAjoutees = [];
-$elevesParMail = [];     
-$elevesParNom = [];      
+$elevesParMail = [];
+$elevesParNom = [];
+$mdpDefaut = password_hash('1234', PASSWORD_DEFAULT);
 
-// On commence à $i = 1 pour sauter la ligne d'en-tête (ligne 0)
 for ($i = 1; $i < count($lignesApprenants); $i++) {
     $colonnes = explode("\t", $lignesApprenants[$i]);
+    if (count($colonnes) < 7) continue;
 
     $idEleve = (int)$colonnes[0];
-    $nom = trim($colonnes[1]);       
-    $prenom = trim($colonnes[2]);    
+    $nom = trim($colonnes[1]);
+    $prenom = trim($colonnes[2]);
     $mail = trim($colonnes[3]);
     $idEquipe = (int)$colonnes[4];
     $nomEquipe = trim($colonnes[5]);
     $credits = (int)$colonnes[6];
 
-    //Ajouter l'équipe si pas encore ajoutée
     if (!isset($equipesAjoutees[$idEquipe])) {
-        $stmt = $mysqli->prepare("INSERT INTO teams (id, name, coins) VALUES (?, ?, ?)");
+        $stmt = $mysqli->prepare("
+            INSERT INTO teams (id, name, coins) VALUES (?, ?, ?)
+            ON DUPLICATE KEY UPDATE name = VALUES(name)
+        ");
         $stmt->bind_param("isi", $idEquipe, $nomEquipe, $credits);
         $stmt->execute();
         $equipesAjoutees[$idEquipe] = true;
     }
 
-    //Récupérer l'ID du statut de l'élève (par défaut 1)
     $nomComplet = $nom . " " . $prenom;
-    $idStatut = 1;
-    if (isset($statutParEleve[$nomComplet])) {
-        $idStatut = $statutParEleve[$nomComplet];
-    }
+    $idStatut = $statutParEleve[$nomComplet] ?? 1;
 
-    //Ajouter l'étudiant (mot de passe par défaut : '1234')
-    $mdp = password_hash('1234', PASSWORD_DEFAULT);
-    $stmt = $mysqli->prepare("INSERT INTO learners (id, firstname, lastname, mail, password, team_id, state_id) VALUES (?, ?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param("issssii", $idEleve, $prenom, $nom, $mail, $mdp, $idEquipe, $idStatut);
+    // On ne met PAS à jour 'password' si l'élève existe déjà pour ne pas écraser son mdp modifié
+    $stmt = $mysqli->prepare("
+        INSERT INTO learners (id, firstname, lastname, mail, password, team_id, state_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+            firstname = VALUES(firstname),
+            lastname = VALUES(lastname),
+            mail = VALUES(mail),
+            team_id = VALUES(team_id),
+            state_id = VALUES(state_id)
+    ");
+    $stmt->bind_param("issssii", $idEleve, $prenom, $nom, $mail, $mdpDefaut, $idEquipe, $idStatut);
     $stmt->execute();
 
-    //Mémoriser l'ID de l'élève pour les étapes suivantes
     $elevesParMail[$mail] = $idEleve;
     $elevesParNom[$nomComplet] = $idEleve;
 }
 
-
-// data2.csv lier les compétences aux eleves
-
-foreach ($lignesData2 as $ligne) {
+// =========================================================
+// 3. LIAISON COMPÉTENCES <-> ÉLÈVES (data2.csv)
+// =========================================================
+foreach ($lignesData2 as $index => $ligne) {
     $colonnes = explode("\t", $ligne);
+    if (count($colonnes) < 5) continue;
 
-    $nomComplet = trim($colonnes[0]) . " " . trim($colonnes[1]);
+    $nom = trim($colonnes[0]);
+    if ($index === 0 && in_array(strtolower($nom), ['nom', 'lastname'])) continue;
+
+    $nomComplet = $nom . " " . trim($colonnes[1]);
     $competence = trim($colonnes[3]);
-    $couleurNiveau = trim($colonnes[4]); 
+    $couleurNiveau = trim($colonnes[4]);
 
-    if ($competence != 'NULL' && isset($elevesParNom[$nomComplet])) {
+    if ($competence !== '' && $competence !== 'NULL' && isset($elevesParNom[$nomComplet], $competencesIds[$competence])) {
         $idEleve = $elevesParNom[$nomComplet];
         $idCompetence = $competencesIds[$competence];
 
         $niveau = 1;
-        if ($couleurNiveau == 'grey') {
+        if ($couleurNiveau === 'grey') {
             $niveau = 2;
-        } else if ($couleurNiveau == 'amber') {
+        } elseif ($couleurNiveau === 'amber') {
             $niveau = 3;
         }
 
-        $stmt = $mysqli->prepare("INSERT INTO learner_skills (learner_id, skill_id, level) VALUES (?, ?, ?)");
+        // Conserve le niveau le plus élevé si l'élève a progressé via une activité
+        $stmt = $mysqli->prepare("
+            INSERT INTO learner_skills (learner_id, skill_id, level) VALUES (?, ?, ?)
+            ON DUPLICATE KEY UPDATE level = GREATEST(level, VALUES(level))
+        ");
         $stmt->bind_param("iii", $idEleve, $idCompetence, $niveau);
         $stmt->execute();
     }
 }
 
-
-// 4. lecture de data3.csv 
-
-$lignesData3 = file('data3.csv', FILE_IGNORE_NEW_LINES);
+// =========================================================
+// 4. LECTURE DE data3.csv (Rôles, Périodes, Activités, Sessions, Commentaires)
+// =========================================================
+$lignesData3 = file('data3.csv', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 
 $rolesIds = [];
 $periodesIds = [];
 $activitesIds = [];
-$sessionsAjoutees = [];
-$commentairesAjoutes = [];
 
 for ($i = 0; $i < count($lignesData3); $i++) {
     $ligne = $lignesData3[$i];
     $colonnes = explode("\t", $ligne);
 
-    // Certaines lignes ont un retour à la ligne dans le commentaire (11 colonnes au lieu de 16)
-    // Si c'est le cas, on colle simplement la ligne suivante au bout
-    if (count($colonnes) == 11) {
-        $ligne = $ligne . " " . $lignesData3[$i + 1];
+    // Reconstitue les lignes coupées par un saut de ligne dans un commentaire
+    while (count($colonnes) < 16 && isset($lignesData3[$i + 1])) {
+        $i++;
+        $ligne .= " " . $lignesData3[$i];
         $colonnes = explode("\t", $ligne);
-        $i++; // On passe la ligne suivante puisqu'on vient de la coller
     }
+    if (count($colonnes) < 16) continue;
 
     $nomActivite = trim($colonnes[0]);
+    if ($i === 0 && in_array(strtolower($nomActivite), ['activite', 'activity', 'name', 'nom'])) continue;
+
     $syllabus = trim($colonnes[1]);
     $niveau = (int)$colonnes[2];
     $nomRole = trim($colonnes[3]);
@@ -160,19 +189,25 @@ for ($i = 0; $i < count($lignesData3); $i++) {
     $batiment = trim($colonnes[14]);
     $salle = trim($colonnes[15]);
 
-    //Ajouter le rôle
+    // Rôle
     if (!isset($rolesIds[$nomRole])) {
-        $stmt = $mysqli->prepare("INSERT INTO roles (name) VALUES (?)");
+        $stmt = $mysqli->prepare("
+            INSERT INTO roles (name) VALUES (?)
+            ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)
+        ");
         $stmt->bind_param("s", $nomRole);
         $stmt->execute();
         $rolesIds[$nomRole] = $mysqli->insert_id;
     }
 
-    //Ajouter la période 
+    // Période
     $idPeriode = null;
-    if ($nomPeriode != 'NULL') {
+    if ($nomPeriode !== '' && $nomPeriode !== 'NULL') {
         if (!isset($periodesIds[$nomPeriode])) {
-            $stmt = $mysqli->prepare("INSERT INTO periods (name, start_date, end_date, color) VALUES (?, ?, ?, ?)");
+            $stmt = $mysqli->prepare("
+                INSERT INTO periods (name, start_date, end_date, color) VALUES (?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE start_date = VALUES(start_date), end_date = VALUES(end_date), color = VALUES(color), id = LAST_INSERT_ID(id)
+            ");
             $stmt->bind_param("ssss", $nomPeriode, $dateDebut, $dateFin, $couleurPeriode);
             $stmt->execute();
             $periodesIds[$nomPeriode] = $mysqli->insert_id;
@@ -180,36 +215,61 @@ for ($i = 0; $i < count($lignesData3); $i++) {
         $idPeriode = $periodesIds[$nomPeriode];
     }
 
-    //Ajouter l'activité
+    // Compétence associée à l'activité
+    $idCompetenceActivite = null;
+    if ($competence !== '' && $competence !== 'NULL') {
+        if (!isset($competencesIds[$competence])) {
+            $stmt = $mysqli->prepare("
+                INSERT INTO skills (name) VALUES (?)
+                ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)
+            ");
+            $stmt->bind_param("s", $competence);
+            $stmt->execute();
+            $competencesIds[$competence] = $mysqli->insert_id;
+        }
+        $idCompetenceActivite = $competencesIds[$competence];
+    }
+
+    // Activité (avec lien vers skill_id)
     if (!isset($activitesIds[$nomActivite])) {
         $idRole = $rolesIds[$nomRole];
-        $stmt = $mysqli->prepare("INSERT INTO activities (name, syllabus, level, cost, role_id) VALUES (?, ?, ?, ?, ?)");
-        $stmt->bind_param("ssiii", $nomActivite, $syllabus, $niveau, $cout, $idRole);
+        $stmt = $mysqli->prepare("
+            INSERT INTO activities (name, syllabus, level, cost, role_id, skill_id)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                syllabus = VALUES(syllabus),
+                level = VALUES(level),
+                cost = VALUES(cost),
+                role_id = VALUES(role_id),
+                skill_id = VALUES(skill_id),
+                id = LAST_INSERT_ID(id)
+        ");
+        $stmt->bind_param("ssiiii", $nomActivite, $syllabus, $niveau, $cout, $idRole, $idCompetenceActivite);
         $stmt->execute();
         $activitesIds[$nomActivite] = $mysqli->insert_id;
     }
     $idActivite = $activitesIds[$nomActivite];
 
-    //Ajouter la session 
-    $cleSession = $nomActivite . "|" . $dateSession . "|" . $batiment . "|" . $salle;
-    if (!isset($sessionsAjoutees[$cleSession])) {
-        $salleComplete = $batiment . "-" . $salle;
-        $stmt = $mysqli->prepare("INSERT INTO sessions (activity_id, period_id, session_date, room) VALUES (?, ?, ?, ?)");
-        $stmt->bind_param("iiss", $idActivite, $idPeriode, $dateSession, $salleComplete);
-        $stmt->execute();
-        $sessionsAjoutees[$cleSession] = true;
-    }
+    // Session
+    $salleComplete = $batiment . "-" . $salle;
+    $stmt = $mysqli->prepare("
+        INSERT IGNORE INTO sessions (activity_id, period_id, session_date, room)
+        VALUES (?, ?, ?, ?)
+    ");
+    $stmt->bind_param("iiss", $idActivite, $idPeriode, $dateSession, $salleComplete);
+    $stmt->execute();
 
-    //Ajouter le commentaire de l'étudiant 
-    $cleCommentaire = $nomActivite . "|" . $mailAuteur . "|" . $dateCommentaire;
-    if (isset($elevesParMail[$mailAuteur]) && !isset($commentairesAjoutes[$cleCommentaire])) {
+    // Commentaire
+    if (isset($elevesParMail[$mailAuteur]) && $commentaire !== '') {
         $idAuteur = $elevesParMail[$mailAuteur];
-        $stmt = $mysqli->prepare("INSERT INTO comments (activity_id, learner_id, content, created_at) VALUES (?, ?, ?, ?)");
+        $stmt = $mysqli->prepare("
+            INSERT IGNORE INTO comments (activity_id, learner_id, content, created_at)
+            VALUES (?, ?, ?, ?)
+        ");
         $stmt->bind_param("iiss", $idActivite, $idAuteur, $commentaire, $dateCommentaire);
         $stmt->execute();
-        $commentairesAjoutes[$cleCommentaire] = true;
     }
 }
 
-echo "Importation terminée avec succès !";
-?>
+echo "[" . date('Y-m-d H:i:s') . "] Importation terminée avec succès !\n";
+$mysqli->close();
