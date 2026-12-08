@@ -88,8 +88,32 @@
     });
 
     post("/activities/:activitieId/sessions/:sessionId", function ($param) {
-        $activitie_id = $param['activitieId'];
-        $session_id = $param['sessionId'];
+        $activite_id = $param["activitieId"];
+        $session_id = $param["sessionId"];
+        $groupe_id = $_POST["team_id"] ?? "";
+
+        if (!ctype_digit($activite_id) || !ctype_digit($session_id)
+            || !is_string($groupe_id) || !ctype_digit($groupe_id)) {
+            http_response_code(400);
+            return ["error" => "Identifiant invalide"];
+        }
+
+        try {
+            $nb_inscriptions = inscrireGroupeSession(db(), $activite_id, $session_id, $groupe_id);
+        } catch (mysqli_sql_exception $erreur) {
+            if ($erreur->getCode() == 1062) {
+                http_response_code(409);
+                return ["error" => "Groupe déjà inscrit à cette session"];
+            }
+            throw $erreur;
+        }
+
+        if ($nb_inscriptions === 0) {
+            http_response_code(404);
+            return ["error" => "Groupe ou session introuvable pour cette activité"];
+        }
+
+        exit;
     });
 
 
@@ -130,9 +154,26 @@
     });
 
     delete("/activities/:activitieId/sessions/:sessionId", function ($param) {
-        $activitie_id = $param['activitieId'];
-        $session_id = $param['sessionId'];
-});
+        $data = read_delete();
+        $activite_id = $param["activitieId"];
+        $session_id = $param["sessionId"];
+        $groupe_id = $data["team_id"] ?? "";
+
+        if (!ctype_digit($activite_id) || !ctype_digit($session_id)
+            || !is_string($groupe_id) || !ctype_digit($groupe_id)) {
+            http_response_code(400);
+            return ["error" => "Identifiant invalide"];
+        }
+
+        $nb_supprimees = desinscrireGroupeSession(db(), $activite_id, $session_id, $groupe_id);
+
+        if ($nb_supprimees === 0) {
+            http_response_code(404);
+            return ["error" => "Inscription introuvable pour ce groupe et cette session"];
+        }
+
+        exit;
+    });
 
 
 ?>

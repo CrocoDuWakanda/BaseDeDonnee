@@ -36,4 +36,37 @@
     }
 
 
+    function inscrireGroupeSession($conn, $activite_id, $session_id, $groupe_id) {
+        $activite_id = (int) $activite_id;
+        $session_id = (int) $session_id;
+        $groupe_id = (int) $groupe_id;
+
+        $sql = "INSERT INTO Inscription (num_grp, id_session)
+                SELECT g.num, s.id
+                FROM Groupe g
+                CROSS JOIN `Session` s
+                WHERE g.num = $groupe_id AND s.id = $session_id AND s.id_activite = $activite_id";
+
+        mysqli_query($conn, $sql);
+        return mysqli_affected_rows($conn);
+    }
+
+
+    function desinscrireGroupeSession($conn, $activite_id, $session_id, $groupe_id) {
+        $activite_id = (int) $activite_id;
+        $session_id = (int) $session_id;
+        $groupe_id = (int) $groupe_id;
+
+        $sql = "DELETE FROM Inscription
+                WHERE num_grp = $groupe_id
+                AND id_session = $session_id
+                AND EXISTS (
+                    SELECT 1 FROM `Session`
+                    WHERE id = $session_id AND id_activite = $activite_id
+                )";
+
+        mysqli_query($conn, $sql);
+        return mysqli_affected_rows($conn);
+    }
+
 ?>
