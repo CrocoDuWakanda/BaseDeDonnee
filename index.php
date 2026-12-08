@@ -14,7 +14,6 @@ require_once __DIR__ . '/crud/state.php';
 require_once __DIR__ . '/crud/teams.php';
 
 require_once __DIR__ . '/routes/activite.php';
-require_once __DIR__ . '/routes/session.php';
 require_once __DIR__ . '/routes/learner.php';
 require_once __DIR__ . '/routes/state.php';
 require_once __DIR__ . '/routes/teams.php';
