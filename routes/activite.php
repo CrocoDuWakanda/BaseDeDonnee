@@ -11,9 +11,16 @@
     });
 
 
-    get("/activities/:activitieId/session/:sessionId", function ($param) {
-        $session_id = $param['sessionId'];
-        return getSession(db(), $session_id); 
+    get("/activities/:activitieId/sessions/:sessionId", function ($param) {
+        $activite_id = $param["activitieId"];
+        $session_id = $param["sessionId"];
+
+        if (!ctype_digit($activite_id) || !ctype_digit($session_id)) {
+            http_response_code(400);
+            return ["error" => "Identifiant invalide"];
+        }
+
+        return getSession(db(), $activite_id, $session_id);
     });
 
 
