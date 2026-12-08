@@ -98,19 +98,21 @@
             return ["error" => "Identifiant invalide"];
         }
 
-        try {
-            $nb_inscriptions = inscrireGroupeSession(db(), $activite_id, $session_id, $groupe_id);
-        } catch (mysqli_sql_exception $erreur) {
-            if ($erreur->getCode() == 1062) {
-                http_response_code(409);
-                return ["error" => "Groupe déjà inscrit à cette session"];
-            }
-            throw $erreur;
-        }
-
-        if ($nb_inscriptions === 0) {
+        $resultat = inscrireGroupeSession(db(), $activite_id, $session_id, $groupe_id);
+        if ($resultat === "introuvable") {
             http_response_code(404);
             return ["error" => "Groupe ou session introuvable pour cette activité"];
+        }
+
+        if ($resultat !== "ok") {
+            $messages = [
+                "deja_inscrit" => "Groupe déjà inscrit à cette activité",
+                "credit_insuffisant" => "Crédits insuffisants",
+                "session_complete" => "Session complète"
+            ];
+
+            http_response_code(409);
+            return ["error" => $messages[$resultat]];
         }
 
         exit;

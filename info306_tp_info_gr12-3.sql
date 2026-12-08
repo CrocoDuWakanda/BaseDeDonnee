@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Hôte : localhost:3306
--- Généré le : mar. 08 déc. 2026 à 11:56
+-- Généré le : mar. 08 déc. 2026 à 16:48
 -- Version du serveur : 10.11.19-MariaDB-0+deb12u1
 -- Version de PHP : 8.2.36
 
@@ -93,6 +93,13 @@ CREATE TABLE `Commentaire` (
   `message` text NOT NULL,
   `date_creation` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Déchargement des données de la table `Commentaire`
+--
+
+INSERT INTO `Commentaire` (`id`, `num_etu`, `id_activite`, `message`, `date_creation`) VALUES
+(1, 10, 2, 'Test Baptiste : j\'ai compris les jointures.', '2026-12-08 15:53:24');
 
 -- --------------------------------------------------------
 
@@ -201,7 +208,7 @@ INSERT INTO `Etudiant` (`num_etu`, `nom`, `prenom`, `num_grp`, `mot_de_passe`, `
 (4, 'Petit', 'Hugo', 2, '', 2, 'etudiant4@example.test'),
 (5, 'Durand', 'Inès', 3, '', 2, 'etudiant5@example.test'),
 (6, 'Moreau', 'Nathan', 4, '', 2, 'etudiant6@example.test'),
-(7, 'Laurent', 'Léa', 5, '', 2, 'etudiant7@example.test'),
+(7, 'Laurent', 'Léa', 5, '$2y$12$Fzz1CX448XYiNaUQEARz7uA8bwlEzY3SpD9zbOdJe.k/S6HDfG8EW', 1, 'etudiant7@example.test'),
 (8, 'Roux', 'Adam', 6, '', 2, 'etudiant8@example.test'),
 (9, 'Faure', 'Jade', 7, '', 2, 'etudiant9@example.test'),
 (10, 'Girard', 'Louis', 8, '', 2, 'etudiant10@example.test');
@@ -242,8 +249,16 @@ INSERT INTO `Groupe` (`num`, `credit`, `nom`) VALUES
 
 CREATE TABLE `Inscription` (
   `num_grp` int(11) NOT NULL,
-  `id_session` int(11) NOT NULL
+  `id_session` int(11) NOT NULL,
+  `montant_paye` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Déchargement des données de la table `Inscription`
+--
+
+INSERT INTO `Inscription` (`num_grp`, `id_session`, `montant_paye`) VALUES
+(2, 12, 0);
 
 -- --------------------------------------------------------
 
@@ -256,6 +271,13 @@ CREATE TABLE `Note` (
   `id_activite` int(11) NOT NULL,
   `note` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Déchargement des données de la table `Note`
+--
+
+INSERT INTO `Note` (`num_etu`, `id_activite`, `note`) VALUES
+(9, 2, 4);
 
 -- --------------------------------------------------------
 
@@ -366,6 +388,8 @@ INSERT INTO `Session` (`id`, `date`, `heure_debut`, `heure_fin`, `id_activite`, 
 --
 ALTER TABLE `Activite`
   ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_Activite_nom` (`nom`),
+  ADD UNIQUE KEY `uq_nom` (`nom`),
   ADD KEY `fk_activite_periode` (`id_periode`);
 
 --
@@ -406,7 +430,9 @@ ALTER TABLE `Enseignant_Role`
 -- Index pour la table `Etat`
 --
 ALTER TABLE `Etat`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_Etat_titre` (`titre`),
+  ADD UNIQUE KEY `uq_titre` (`titre`);
 
 --
 -- Index pour la table `Etudiant`
@@ -441,7 +467,9 @@ ALTER TABLE `Note`
 -- Index pour la table `Periode`
 --
 ALTER TABLE `Periode`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_Periode_nom` (`nom`),
+  ADD UNIQUE KEY `uq_nom` (`nom`);
 
 --
 -- Index pour la table `Role`
@@ -479,7 +507,7 @@ ALTER TABLE `Activite`
 -- AUTO_INCREMENT pour la table `Commentaire`
 --
 ALTER TABLE `Commentaire`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT pour la table `Enseignant`
