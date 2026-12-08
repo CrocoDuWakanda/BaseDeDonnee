@@ -53,7 +53,31 @@
     });
 
     post("/activities/:activitieId/comments", function ($param) {
-        $activitie_id = $param['activitieId'];
+        $activite_id = $param["activitieId"];
+        $num_etu = $_POST["learner_id"] ?? "";
+        $message = $_POST["message"] ?? "";
+
+        if (!ctype_digit($activite_id) || !is_string($num_etu) || !ctype_digit($num_etu)) {
+            http_response_code(400);
+            return ["error" => "Identifiant invalide"];
+        }
+
+        if (!is_string($message) || trim($message) === "") {
+            http_response_code(400);
+            return ["error" => "Message vide ou invalide"];
+        }
+
+        try {
+            addActivityComment(db(), $activite_id, $num_etu, $message);
+        } catch (mysqli_sql_exception $erreur) {
+            if ($erreur->getCode() == 1452) {
+                http_response_code(404);
+                return ["error" => "Activité ou étudiant introuvable"];
+            }
+            throw $erreur;
+        }
+
+        exit;
     });
 
     post("/activities/:activitieId/sessions/:sessionId", function ($param) {
@@ -79,8 +103,23 @@
         exit;
     });
 
-    delete("/activities/:activitieId/comments", function ($param) {
-        $activitie_id = $param['activitieId'];
+    delete("/activities/:activitieId/comments/:commentId", function ($param) {
+        $activite_id = $param["activitieId"];
+        $commentaire_id = $param["commentId"];
+
+        if (!ctype_digit($activite_id) || !ctype_digit($commentaire_id)) {
+            http_response_code(400);
+            return ["error" => "Identifiant invalide"];
+        }
+
+        $nb_supprimes = deleteActivityComment(db(), $activite_id, $commentaire_id);
+
+        if ($nb_supprimes === 0) {
+            http_response_code(404);
+            return ["error" => "Commentaire introuvable pour cette activité"];
+        }
+
+        exit;
     });
 
     delete("/activities/:activitieId/sessions/:sessionId", function ($param) {

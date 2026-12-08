@@ -178,4 +178,28 @@
     }
 
 
+    function addActivityComment($conn, $activite_id, $num_etu, $message) {
+        $activite_id = (int) $activite_id;
+        $num_etu = (int) $num_etu;
+        $message = mysqli_real_escape_string($conn, $message);
+
+        $sql = "INSERT INTO Commentaire (id_activite, num_etu, message)
+                VALUES ($activite_id, $num_etu, '$message')";
+
+        mysqli_query($conn, $sql);
+    }
+
+    
+    function deleteActivityComment($conn, $activite_id, $commentaire_id) {
+        $activite_id = (int) $activite_id;
+        $commentaire_id = (int) $commentaire_id;
+
+        $sql = "DELETE FROM Commentaire
+                WHERE id = $commentaire_id AND id_activite = $activite_id";
+
+        mysqli_query($conn, $sql);
+        return mysqli_affected_rows($conn);
+    }
+
+
 ?>
