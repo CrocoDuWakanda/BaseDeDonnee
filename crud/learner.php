@@ -75,14 +75,23 @@
         return mysqli_fetch_assoc($resultat);
     }
 
-    function updateLearnerPassword($conn, $id, $motDePasse) {
+    
+    function updateLearnerPassword($conn, $id, $password){
         $id = (int) $id;
-        $hash = password_hash($motDePasse, PASSWORD_DEFAULT);
-        $hash = mysqli_real_escape_string($conn, $hash);
+        $sql = "SELECT num_etu FROM Etudiant WHERE num_etu = $id";
+        $resultat = mysqli_query($conn, $sql);
+        $etudiant = mysqli_fetch_assoc($resultat);
+        if ($etudiant === null) {
+            return false;
+        }
+        $hash = password_hash($password, PASSWORD_BCRYPT);
         $sql = "UPDATE Etudiant SET mot_de_passe = '$hash' WHERE num_etu = $id";
-
         mysqli_query($conn, $sql);
+
+        return true;
     }
+    
+
 
     function updateLearnerState($conn, $id, $etat) {
         $id = (int) $id;
