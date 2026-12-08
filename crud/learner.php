@@ -76,15 +76,6 @@
         ];
     }
 
-    function getLearner($conn, $id) {
-        $id = (int) $id;
-        $sql = "SELECT nom, prenom, num_etu, num_grp 
-                FROM Etudiant 
-                WHERE num_etu = $id";
-        $resultat = mysqli_query($conn, $sql);
-        return mysqli_fetch_assoc($resultat);
-    }
-
     
     function updateLearnerPassword($conn, $id, $password){
         $id = (int) $id;
