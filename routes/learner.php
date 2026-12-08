@@ -64,7 +64,7 @@
             http_response_code(404);
             return ["erreur" => "Étudiant introuvable"];
         }
-        return ["status" => "ok"];
+        exit;
     });
 
     
@@ -80,7 +80,7 @@
             http_response_code(404);
             return ["erreur" => "Étudiant ou état introuvable"];
         }
-        return ["status" => "ok"];
+        exit;
     });
 
 ?>
