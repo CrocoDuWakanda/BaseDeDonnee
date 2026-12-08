@@ -57,15 +57,12 @@
     function getActivitie($conn, $activite_id) {
         $activite_id = (int) $activite_id;
 
-        $sql = "SELECT a.id, a.nom, a.syllabus, a.cout, a.max_teams,
-                    p.nom AS titre_periode, p.date_debut, p.date_fin, p.couleur,
-                    AVG(n.note) AS moyenne
+        $sql = "SELECT a.id, a.nom, a.syllabus, a.cout, a.max_teams, p.nom AS titre_periode, p.date_debut, p.date_fin, p.couleur, AVG(n.note) AS moyenne
                 FROM Activite a
                 JOIN Periode p ON p.id = a.id_periode
                 LEFT JOIN Note n ON n.id_activite = a.id
                 WHERE a.id = $activite_id
-                GROUP BY a.id, a.nom, a.syllabus, a.cout, a.max_teams,
-                        p.nom, p.date_debut, p.date_fin, p.couleur";
+                GROUP BY a.id, a.nom, a.syllabus, a.cout, a.max_teams, p.nom, p.date_debut, p.date_fin, p.couleur";
 
         $result = mysqli_query($conn, $sql);
         $row = mysqli_fetch_assoc($result);
