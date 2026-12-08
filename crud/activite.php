@@ -54,6 +54,7 @@
         return $activites;
     }
 
+    
     function getActivitie($conn, $activite_id) {
         $activite_id = (int) $activite_id;
 
@@ -151,6 +152,24 @@
 
         return $activite;
     }
+
+
+    function setActivityMark($conn, $activite_id, $num_etu, $note) {
+        $activite_id = (int) $activite_id;
+        $num_etu = (int) $num_etu;
+        $note = (int) $note;
+
+        $sql = "INSERT INTO Note (num_etu, id_activite, note)
+                VALUES ($num_etu, $activite_id, $note)
+                ON DUPLICATE KEY UPDATE note = $note";
+
+        mysqli_query($conn, $sql);
+    }
+
+
+
+
+
 
     function deleteActivitie($conn, $id){
         $sql="DELETE FROM Activite WHERE id = $id";

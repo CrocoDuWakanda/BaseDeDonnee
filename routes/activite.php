@@ -16,8 +16,40 @@
         return getSession(db(), $session_id); 
     });
 
+
+
+
+
     post("/activities/:activitieId/marks", function ($param) {
-        $activitie_id = $param['activitieId'];
+        $activite_id = $param["activitieId"];
+        $num_etu = $_POST["learner_id"] ?? "";
+        $note = $_POST["mark"] ?? "";
+
+        if (!ctype_digit($activite_id) || !is_string($num_etu) || !ctype_digit($num_etu)) {
+            http_response_code(400);
+            return ["error" => "Identifiant invalide"];
+        }
+
+        $note = filter_var($note, FILTER_VALIDATE_INT, [
+            "options" => ["min_range" => -2147483648, "max_range" => 2147483647]
+        ]);
+
+        if ($note === false) {
+            http_response_code(400);
+            return ["error" => "La note doit être un entier"];
+        }
+
+        try {
+            setActivityMark(db(), $activite_id, $num_etu, $note);
+        } catch (mysqli_sql_exception $erreur) {
+            if ($erreur->getCode() == 1452) {
+                http_response_code(404);
+                return ["error" => "Activité ou étudiant introuvable"];
+            }
+            throw $erreur;
+        }
+
+        exit;
     });
 
     post("/activities/:activitieId/comments", function ($param) {
@@ -28,6 +60,9 @@
         $activitie_id = $param['activitieId'];
         $session_id = $param['sessionId'];
     });
+
+
+
 
 
     delete("/activities/:activitieId/marks", function ($param) {
