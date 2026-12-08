@@ -17,8 +17,18 @@
 
 
     get("/learners/:learnerId", function ($param) {
-        $id = (int) $param['learnerId'];
-        return getLearner(db(), $id);
+        header('Content-Type: application/json; charset=utf-8');
+        $id = filter_var($param['learnerId'], FILTER_VALIDATE_INT);
+        if ($id === false || $id < 1) {
+            http_response_code(400);
+            return ["error" => "Identifiant étudiant invalide"];
+        }
+        $learner = getLearnerById(db(), $id);
+        if ($learner === null) {
+            http_response_code(404);
+            return ["error" => "Étudiant introuvable"];
+        }
+        return $learner;
     });
 
 
