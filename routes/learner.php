@@ -38,11 +38,18 @@
     });
 
     
-    put("/learners/:learnerId/:state", function ($param) {
-        $id = (int) $param['learnerId'];
-        $etat = $param['state'];
-
-        updateLearnerState(db(), $id, $etat);
+    put("/learners/:learnerId/state", function ($param) {
+        $data = read_put();
+        $id = filter_var($param['learnerId'], FILTER_VALIDATE_INT);
+        $etat = filter_var($data['state_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($id < 1 || $etat < 1) {
+            http_response_code(400);
+            return ["erreur" => "Identifiant étudiant ou état invalide"];
+        }
+        if (!updateLearnerState(db(), $id, $etat)) {
+            http_response_code(404);
+            return ["erreur" => "Étudiant ou état introuvable"];
+        }
         return ["status" => "ok"];
     });
 
