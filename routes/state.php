@@ -1,9 +1,8 @@
 <?php
 
     get("/states", function () {
-        return;
+        header('Content-Type: application/json; charset=utf-8');
+        return getStates(db());
     });
-
-
 
 ?>
