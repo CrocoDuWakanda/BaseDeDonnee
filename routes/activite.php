@@ -6,8 +6,14 @@
 
 
     get("/activities/:activitieId", function ($param) {
-        $activitie_id = $param['activitieId'];
-        return getActivitie(db(), $activitie_id); 
+        $activite_id = $param["activitieId"];
+
+        if (!ctype_digit($activite_id)) {
+            http_response_code(400);
+            return ["error" => "Identifiant activité invalide"];
+        }
+
+        return getActivitie(db(), $activite_id);
     });
 
 

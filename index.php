@@ -1,5 +1,7 @@
 <?php
 
+header('Content-Type: application/json; charset=utf-8');
+
 require_once __DIR__ . '/bdd.php';
 require_once __DIR__ . '/utility.php';
 require_once __DIR__ . '/misc.php';
